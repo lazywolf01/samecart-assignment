@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f7f4" />
+    <meta name="description" content="Compare the exact product across India's favourite marketplaces." />
+    <title>SameCart — Find the same thing, elsewhere</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#top" aria-label="SameCart home"><span class="brand-mark">s.</span><span>samecart</span></a>
+      <div class="top-note"><span class="pulse"></span> A little smarter way to shop</div>
+      <a class="top-link" href="#how-it-works">How it works <span aria-hidden="true">↗</span></a>
+    </header>
+
+    <main id="top">
+      <section class="hero">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="eyebrow-line"></span> THE SAME PRODUCT. MORE PLACES.</div>
+          <h1>Find your <span class="serif">same thing</span><br/>somewhere else.</h1>
+          <p class="hero-sub">Drop in an Amazon link. We’ll help you spot the exact match across India’s favourite stores.</p>
+          <div class="trust-row"><span class="check-round">✓</span> Brand &amp; model matter <span class="trust-sep">·</span> So do the details</div>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+          <div class="art-spark spark-a">✳</div><div class="art-spark spark-b">✳</div>
+          <div class="art-card art-amazon"><span class="mini-shop amazon-logo">a</span><span>Amazon</span><span class="art-arrow">↗</span></div>
+          <div class="art-card art-flip"><span class="mini-shop flip-logo">f</span><span>Flipkart</span><span class="art-arrow">↗</span></div>
+          <div class="art-card art-myntra"><span class="mini-shop myntra-logo">M</span><span>Myntra</span><span class="art-arrow">↗</span></div>
+          <div class="art-card art-croma"><span class="mini-shop croma-logo">c</span><span>Croma</span><span class="art-arrow">↗</span></div>
+          <div class="product-orb"><div class="orb-glow"></div><div class="phone"><div class="phone-camera"></div><div class="phone-screen"><div class="screen-sun"></div><div class="screen-hill hill-one"></div><div class="screen-hill hill-two"></div></div></div><div class="orb-label">one product <span>↗</span> many stores</div></div>
+          <div class="art-caption">Same details,<br/>different aisles.</div>
+        </div>
+      </section>
+
+      <section class="lookup-wrap" aria-label="Product lookup">
+        <div class="lookup-card">
+          <div class="mode-note"><span class="mode-dot"></span><span><strong>Free search mode</strong> opens focused Google searches for you to verify. Live prices and stock need authorized store data.</span></div>
+          <div class="lookup-heading"><div><span class="step-tag">01 <span>START HERE</span></span><h2>What are we looking for?</h2><p>Paste an Amazon product link and pick its category.</p></div><div class="sparkle-badge">✳</div></div>
+          <form id="lookup-form">
+            <label for="amazon-url">AMAZON PRODUCT LINK</label>
+            <div class="input-shell"><span class="input-icon">↗</span><input id="amazon-url" name="amazon-url" type="url" placeholder="https://www.amazon.in/dp/..." autocomplete="url" required /><button class="clear-input" type="button" aria-label="Clear link" hidden>×</button></div>
+            <details class="title-override"><summary>Link has only an ASIN? Add the product name</summary><input id="title-override" type="text" placeholder="e.g. Apple iPhone 16 256 GB Pink" autocomplete="off" /></details>
+            <div class="form-bottom"><div class="category-field"><label for="category">CATEGORY</label><div class="select-shell"><select id="category" name="category"><option value="smartphones">Smartphones</option><option value="televisions">Televisions</option><option value="sneakers">Sneakers</option><option value="apparel">T-shirts, polos &amp; jerseys</option></select><span>⌄</span></div></div><button class="submit-btn" type="submit"><span>Search for this product</span><span class="button-arrow">↗</span></button></div>
+            <div class="form-foot"><span>◎</span> Free search links; you verify exact matches and stock <button type="button" id="sample-link">See an example <span>↗</span></button></div>
+            <p class="form-error" id="form-error" role="alert"></p>
+          </form>
+        </div>
+      </section>
+
+      <section class="results-section" id="results" hidden aria-live="polite">
+        <div class="results-top"><div><div class="eyebrow"><span class="eyebrow-line"></span> YOUR MATCH REPORT</div><h2>Here’s what we found.</h2></div><button class="reset-btn" id="start-over">↺ Start over</button></div>
+        <div class="product-summary" id="product-summary"></div>
+        <div class="results-grid" id="results-grid"></div>
+        <p class="results-note" id="results-note"></p>
+      </section>
+
+      <section class="how-section" id="how-it-works">
+        <div class="how-heading"><div class="eyebrow"><span class="eyebrow-line"></span> SIMPLE AS THAT</div><h2>Good matches start<br/>with the <span class="serif">little things.</span></h2></div>
+        <div class="how-steps"><article class="how-step"><div class="step-number">01</div><div class="step-icon icon-link">↗</div><h3>Bring a link</h3><p>Start with a product you already have your eye on.</p></article><article class="how-step"><div class="step-number">02</div><div class="step-icon icon-search">⌕</div><h3>Check the details</h3><p>Brand and model first. Then size, colour or storage.</p></article><article class="how-step"><div class="step-number">03</div><div class="step-icon icon-heart">♡</div><h3>Choose your store</h3><p>See where to look next, with the important bits in view.</p></article></div>
+      </section>
+      <footer><a class="brand footer-brand" href="#top"><span class="brand-mark">s.</span><span>samecart</span></a><span>Made for the joy of finding your exact thing.</span><a href="#top">Back to top ↑</a></footer>
+    </main>
+    <script src="app.js" defer></script>
+  </body>
+</html>
