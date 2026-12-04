@@ -40,14 +40,13 @@
 
       <section class="lookup-wrap" aria-label="Product lookup">
         <div class="lookup-card">
-          <div class="mode-note"><span class="mode-dot"></span><span><strong>Free search mode</strong> opens focused Google searches for you to verify. Live prices and stock need authorized store data.</span></div>
+          <div class="mode-note"><span class="mode-dot"></span><span><strong>Stock check</strong> searches live Indian retailer pages when you paste an Amazon link. Prices are never shown.</span></div>
           <div class="lookup-heading"><div><span class="step-tag">01 <span>START HERE</span></span><h2>What are we looking for?</h2><p>Paste an Amazon product link and pick its category.</p></div><div class="sparkle-badge">✳</div></div>
           <form id="lookup-form">
             <label for="amazon-url">AMAZON PRODUCT LINK</label>
             <div class="input-shell"><span class="input-icon">↗</span><input id="amazon-url" name="amazon-url" type="url" placeholder="https://www.amazon.in/dp/..." autocomplete="url" required /><button class="clear-input" type="button" aria-label="Clear link" hidden>×</button></div>
-            <details class="title-override"><summary>Link has only an ASIN? Add the product name</summary><input id="title-override" type="text" placeholder="e.g. Apple iPhone 16 256 GB Pink" autocomplete="off" /></details>
             <div class="form-bottom"><div class="category-field"><label for="category">CATEGORY</label><div class="select-shell"><select id="category" name="category"><option value="smartphones">Smartphones</option><option value="televisions">Televisions</option><option value="sneakers">Sneakers</option><option value="apparel">T-shirts, polos &amp; jerseys</option></select><span>⌄</span></div></div><button class="submit-btn" type="submit"><span>Search for this product</span><span class="button-arrow">↗</span></button></div>
-            <div class="form-foot"><span>◎</span> Free search links; you verify exact matches and stock <button type="button" id="sample-link">See an example <span>↗</span></button></div>
+            <div class="form-foot"><span>◎</span> Paste a link to start. Availability is based on the detected area.</div>
             <p class="form-error" id="form-error" role="alert"></p>
           </form>
         </div>

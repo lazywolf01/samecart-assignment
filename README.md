@@ -1,38 +1,31 @@
 # SameCart
 
-SameCart is a small assignment prototype for finding an exact product on another Indian marketplace. The interface accepts Amazon.in product links, reads the ASIN and any product-name slug present in the URL, and builds focused searches for the platforms required by the selected category.
+SameCart accepts an Amazon.in product link and checks the same product on Indian marketplaces. Results show stock status only; prices are deliberately omitted.
 
-## Current prototype behavior
+## Lookup flow
 
-- The URL parser validates Amazon.in links and extracts the 10-character ASIN from `/dp/`, `/gp/product/`, and `/gp/aw/d/` paths, plus a human-readable title slug when present.
-- The site creates Google queries scoped to Flipkart and Croma for phones and TVs, or Flipkart and Myntra for shoes and apparel.
-- Search cards for a real link are marked **Check listing**. The prototype does not fetch retailer data and never invents a real stock result.
-- “Try a sample instead” shows a clearly labeled illustrative comparison to demonstrate the three result states. Those availability labels are mock data, not live inventory.
+1. Pasting an Amazon link starts a Vercel serverless request.
+2. The server validates the Amazon.in host and extracts the ASIN.
+3. Firecrawl reads the Amazon product page and extracts its title and variant details.
+4. Firecrawl Search finds candidate pages scoped to Flipkart and either Croma or Myntra, based on the selected category.
+5. The server scrapes each candidate page, confirms brand/model and variant details, and reads structured availability where the retailer exposes it.
+6. The result is **In stock**, **Out of stock**, or **Not confirmed**. A search miss or blocked page is never reported as out of stock.
 
-This distinction matters: a Google search is a discovery shortcut, not evidence of an exact match or stock. The app cannot derive an Amazon price from a URL or automatically read a title from an ASIN-only URL without a permitted Amazon data source. For ASIN-only links it falls back to searches for the ASIN and offers an optional title field. Production live results need authorized, structured data access for each platform.
+The server reads Vercel's IP-derived country, city, and postal-code headers. It requests Indian content from Firecrawl and uses the estimated postal code for Croma's location prompt when available. IP geolocation is approximate; users on VPNs or mobile networks may be routed to a nearby/incorrect postal area. If a retailer does not expose a stock result for that area, SameCart says **Not confirmed**.
 
-Google's Custom Search JSON API is closed to new customers and scheduled to end on January 1, 2027. The free prototype therefore opens searches for the user instead of scraping Google results. Google policy prohibits automated scraping of Google Search results without permission.
+## Data access and limits
 
-## Run locally
+The API uses Firecrawl's keyless search and scrape endpoints for product discovery and extraction, subject to per-IP daily and per-minute limits. Flipkart and Myntra stock is read from structured product availability when the retailer page exposes it. Croma requires a PIN/location-aware stock call: Firecrawl locates the product page, then an optional QuickCommerceAPI item lookup checks that Croma item at the visitor's IP-derived coordinates. Without `QUICKCOMMERCE_API_KEY`, SameCart correctly shows Croma as **Not confirmed** when its page does not expose usable local stock. QuickCommerceAPI advertises 100 free signup credits, after which usage is paid. Provider keys are server-only and never sent to the browser.
 
-Open `index.html` in a browser, or serve the folder with any static file server. No build step is required.
+Store pages can change structure, hide availability until a location is set, or block automated requests. Search results can also contain near matches. SameCart uses strict checks for known model names and variants (such as storage and colour) and does not label a candidate as exact when required details are missing. Retailer terms and Firecrawl's current usage terms should be reviewed before production-scale use.
 
-## Data-source plan for a live release
+## Deploy
 
-1. Resolve the Amazon ASIN to structured product data using Amazon’s Creators API when the deployed project has eligible Amazon Associates credentials. The API supports ASIN lookup. Keep its client credentials on the server.
-2. Query Flipkart’s registered-affiliate product-search API for candidates.
-3. Use a Myntra partner feed or a licensed data provider with explicit Myntra rights. Myntra’s published terms prohibit page scraping and automated access, so this project must not scrape Myntra pages.
-4. Obtain a Croma catalog/availability feed, written permission, or a provider with explicit Croma data rights. Do not assume that the customer-facing search page is an approved API.
-5. Normalize candidate records and apply the strict category matching rules before reading stock.
+This project deploys to Vercel. The `api/stock-check.js` serverless function calls Firecrawl from the server; the browser never receives provider credentials. Set `QUICKCOMMERCE_API_KEY` in Vercel Project Settings → Environment Variables to enable Croma's location-aware stock lookup, then redeploy. Firecrawl's keyless quota is useful for a small assignment demo but is not a production service guarantee; a Firecrawl account key can be added later for higher limits.
 
-If any connector is unavailable, return **Not confirmed** and a store search link. Use **Not listed** only when a connector completed an authoritative, sufficiently complete catalog search. Ask for a PIN code if a store reports location-dependent availability.
+## Files
 
-## Environment and publication
-
-The current static prototype uses no secrets and needs only static hosting. Live integrations require server-side functions, separate credentials for each provider, usage limits, a backend deployment, and review of each provider's current licence and terms. Never put API tokens in the browser bundle or commit them. See `outputs/` for the assignment documents.
-
-## Project files
-
-- `index.html`, `styles.css`, `app.js` — accessible responsive prototype.
-- `lib/matcher.js` — strict, testable matching and status-evidence rules for normalized provider records.
-- `outputs/` — detailed PDF and Word explanation for the assignment.
+- `index.html`, `styles.css`, `app.js` — responsive UI and paste-triggered lookup.
+- `api/stock-check.js` — Amazon link resolution, Firecrawl search/scrape, strict matching, and availability response.
+- `lib/matcher.js` — earlier normalized matching helpers retained for reference.
+- `outputs/` — assignment PDF and Word explanation.
