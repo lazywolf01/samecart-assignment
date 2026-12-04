@@ -4,12 +4,12 @@ SameCart is a small assignment prototype for finding an exact product on another
 
 ## Current prototype behavior
 
-- The URL parser validates Amazon.in links and extracts the 10-character ASIN and human-readable title slug when present.
+- The URL parser validates Amazon.in links and extracts the 10-character ASIN from `/dp/`, `/gp/product/`, and `/gp/aw/d/` paths, plus a human-readable title slug when present.
 - The site creates Google queries scoped to Flipkart and Croma for phones and TVs, or Flipkart and Myntra for shoes and apparel.
 - Search cards for a real link are marked **Check listing**. The prototype does not fetch retailer data and never invents a real stock result.
 - “Try a sample instead” shows a clearly labeled illustrative comparison to demonstrate the three result states. Those availability labels are mock data, not live inventory.
 
-This distinction matters: a Google search is a discovery shortcut, not evidence of an exact match or stock. The app cannot derive an Amazon price from a URL and cannot automatically read a title from an ASIN-only URL without a permitted Amazon data source. Production live results need authorized, structured data access for each platform.
+This distinction matters: a Google search is a discovery shortcut, not evidence of an exact match or stock. The app cannot derive an Amazon price from a URL or automatically read a title from an ASIN-only URL without a permitted Amazon data source. For ASIN-only links it falls back to searches for the ASIN and offers an optional title field. Production live results need authorized, structured data access for each platform.
 
 Google's Custom Search JSON API is closed to new customers and scheduled to end on January 1, 2027. The free prototype therefore opens searches for the user instead of scraping Google results. Google policy prohibits automated scraping of Google Search results without permission.
 
