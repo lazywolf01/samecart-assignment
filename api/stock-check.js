@@ -28,7 +28,10 @@ function asinFromUrl(raw) {
 async function firecrawl(path, body) {
   const response = await fetch(`${FIRECRAWL}${path}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(process.env.FIRECRAWL_API_KEY ? { Authorization: `Bearer ${process.env.FIRECRAWL_API_KEY}` } : {}),
+    },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(35000),
   });
@@ -38,7 +41,7 @@ async function firecrawl(path, body) {
     error.status = response.status;
     throw error;
   }
-  return payload.data || {};
+  return payload.data ?? payload;
 }
 
 function getTitle(markdown = "", metadata = {}) {
@@ -109,45 +112,53 @@ function locationFromRequest(req) {
   };
 }
 
-async function cromaStockByLocation(productUrl, sourceTitle, location) {
-  const apiKey = process.env.QUICKCOMMERCE_API_KEY;
-  if (!apiKey || location.latitude === null || location.longitude === null) return null;
-  const itemId = productUrl.match(/\/p\/(\d+)(?:[/?]|$)/i)?.[1];
-  if (!itemId) return null;
-  const query = new URLSearchParams({
-    item_id: itemId,
-    platform: "Croma",
-    lat: String(location.latitude),
-    lon: String(location.longitude),
-  });
-  if (location.postalCode) query.set("pincode", location.postalCode);
-  const response = await fetch(`https://api.quickcommerceapi.com/v1/item?${query}`, {
-    headers: { "X-API-Key": apiKey },
-    signal: AbortSignal.timeout(12000),
-  });
-  if (!response.ok) return null;
-  const payload = await response.json().catch(() => ({}));
-  const item = (payload.data?.items || []).find((entry) => candidateMatches(sourceTitle, `${entry.name || ""} ${entry.brand || ""} ${entry.quantity || ""}`));
-  if (!item || typeof item.available !== "boolean") return null;
-  return { status: item.available ? "in_stock" : "out_of_stock", title: item.name || "", url: item.deeplink || productUrl };
+async function stopFirecrawlInteraction(scrapeId) {
+  await fetch(`${FIRECRAWL}/scrape/${encodeURIComponent(scrapeId)}/interact`, {
+    method: "DELETE",
+    headers: process.env.FIRECRAWL_API_KEY ? { Authorization: `Bearer ${process.env.FIRECRAWL_API_KEY}` } : {},
+    signal: AbortSignal.timeout(5000),
+  }).catch(() => {});
+}
+
+async function checkCromaAtPin(scrapeId, postalCode) {
+  if (!scrapeId || !postalCode) return { status: "not_confirmed", pagePin: "" };
+  const code = `
+    let pin = page.locator('input.pinElem:visible').first();
+    if (await pin.count() === 0) {
+      await page.locator('button.add-pincode-link:visible').first().click();
+      pin = page.locator('input.pinElem:visible').first();
+      await pin.waitFor({ state: 'visible', timeout: 8000 });
+    }
+    await pin.fill('${postalCode}');
+    await page.locator('#apply-pincode-btn:visible').click();
+    await page.waitForTimeout(1800);
+    const body = await page.locator('body').innerText();
+    const match = body.match(/Delivery options for\\s+(\\d{6})([\\s\\S]{0,300})/i);
+    JSON.stringify({ pagePin: match?.[1] || '', delivery: match?.[2] || '' });
+  `;
+  try {
+    const response = await firecrawl(`/scrape/${encodeURIComponent(scrapeId)}/interact`, { code, language: "node", timeout: 45 });
+    const value = response.result || response.output || "";
+    const match = value.match(/\{[\s\S]*\}/);
+    if (!match) return { status: "not_confirmed", pagePin: "" };
+    const data = JSON.parse(match[0]);
+    if (data.pagePin !== postalCode) return { status: "not_confirmed", pagePin: data.pagePin || "" };
+    const delivery = normalize(data.delivery || "");
+    if (/\b(out of stock|currently unavailable|not available|unavailable|no delivery)\b/.test(delivery)) return { status: "out_of_stock", pagePin: data.pagePin };
+    if (/\b(will be delivered|available for delivery|delivery by)\b/.test(delivery)) return { status: "in_stock", pagePin: data.pagePin };
+    return { status: "not_confirmed", pagePin: data.pagePin };
+  } finally {
+    await stopFirecrawlInteraction(scrapeId);
+  }
 }
 
 async function scrapeStock(url, store, location) {
   const postalCode = location.postalCode;
-  const actions = store === "Croma" && postalCode ? [
-    { type: "click", selector: "button.add-pincode-link" },
-    { type: "wait", milliseconds: 300 },
-    { type: "click", selector: "input.pinElem" },
-    { type: "press", key: "Control+A" },
-    { type: "write", text: postalCode },
-    { type: "click", selector: "#apply-pincode-btn" },
-    { type: "wait", milliseconds: 900 },
-  ] : undefined;
   const page = await firecrawl("/scrape", {
     url,
     formats: ["product", "markdown"],
     location: { country: "IN", languages: ["en-IN", "en"] },
-    ...(actions ? { actions } : {}),
+    maxAge: 0,
   });
   const product = page.product || {};
   const markdown = page.markdown || "";
@@ -157,16 +168,16 @@ async function scrapeStock(url, store, location) {
   const textStock = stockFromText(`${title}\n${markdown}`);
   const status = typeof availability === "boolean" ? (availability ? "in_stock" : "out_of_stock") : textStock;
   const pagePin = markdown.match(/delivery options for\s+(\d{6})/i)?.[1] || "";
-  const locationMatches = store === "Croma" ? Boolean(postalCode && pagePin === postalCode) : !postalCode || !pagePin || pagePin === postalCode;
+  const locationMatches = store === "Croma" ? false : !postalCode || !pagePin || pagePin === postalCode;
   let resolved = {
     title,
     status: locationMatches ? status : "not_confirmed",
     url: product.url || page.metadata?.sourceURL || url,
     locationMatches,
   };
-  if (store === "Croma" && resolved.status === "not_confirmed") {
-    const itemStatus = await cromaStockByLocation(url, title, location).catch(() => null);
-    if (itemStatus && candidateMatches(title, itemStatus.title)) resolved = { ...resolved, ...itemStatus, locationMatches: true };
+  if (store === "Croma") {
+    const localStock = await checkCromaAtPin(page.metadata?.scrapeId, postalCode);
+    resolved = { ...resolved, status: localStock.status, locationMatches: localStock.pagePin === postalCode };
   }
   return resolved;
 }

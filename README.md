@@ -15,13 +15,13 @@ The server reads Vercel's IP-derived country, city, and postal-code headers. It 
 
 ## Data access and limits
 
-The API uses Firecrawl's keyless search and scrape endpoints for product discovery and extraction, subject to per-IP daily and per-minute limits. Flipkart and Myntra stock is read from structured product availability when the retailer page exposes it. Croma requires a PIN/location-aware stock call: Firecrawl locates the product page, then an optional QuickCommerceAPI item lookup checks that Croma item at the visitor's IP-derived coordinates. Without `QUICKCOMMERCE_API_KEY`, SameCart correctly shows Croma as **Not confirmed** when its page does not expose usable local stock. QuickCommerceAPI advertises 100 free signup credits, after which usage is paid. Provider keys are server-only and never sent to the browser.
+The API uses Firecrawl Search and Scrape for product discovery and extraction, subject to Firecrawl's per-IP daily and per-minute limits when running keyless. Croma requires a PIN/location step: Firecrawl opens a stateful Interact browser session, enters the visitor's IP-estimated PIN into Croma, and reads the delivery result for that exact PIN. The session is stopped after each lookup. An optional `FIRECRAWL_API_KEY` can be configured in Vercel for higher account quotas; it is only sent from the server and never reaches the browser.
 
 Store pages can change structure, hide availability until a location is set, or block automated requests. Search results can also contain near matches. SameCart uses strict checks for known model names and variants (such as storage and colour) and does not label a candidate as exact when required details are missing. Retailer terms and Firecrawl's current usage terms should be reviewed before production-scale use.
 
 ## Deploy
 
-This project deploys to Vercel. The `api/stock-check.js` serverless function calls Firecrawl from the server; the browser never receives provider credentials. Set `QUICKCOMMERCE_API_KEY` in Vercel Project Settings → Environment Variables to enable Croma's location-aware stock lookup, then redeploy. Firecrawl's keyless quota is useful for a small assignment demo but is not a production service guarantee; a Firecrawl account key can be added later for higher limits.
+This project deploys to Vercel. The `api/stock-check.js` serverless function calls Firecrawl from the server; the browser never receives provider credentials. The lookup works keyless for small demonstrations. Set `FIRECRAWL_API_KEY` in Vercel Project Settings → Environment Variables to increase account-backed limits, then redeploy. A successful page fetch alone is not proof of current stock; the app requires retailer availability evidence and shows **Not confirmed** when it cannot validate the location or exact variant.
 
 ## Files
 
